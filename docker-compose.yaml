@@ -69,7 +69,7 @@ services:
     image: hms-php-nginx
     pull_policy: never
     command: /docker-init.sh
-    user: nobody
+    user: root
     networks:
       - hms
     environment:

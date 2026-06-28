@@ -8,6 +8,7 @@ use HMS\Entities\Role;
 use HMS\Entities\User;
 use HMS\Repositories\RoleRepository;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use LaravelDoctrine\ORM\Facades\EntityManager;
 
 class UserTableSeeder extends Seeder
@@ -71,35 +72,47 @@ class UserTableSeeder extends Seeder
         $numLeftToCreate = $numLeftToCreate - (count($roles) * $createOtherUsers);
         $createCurrentMembers += $numLeftToCreate;
 
-        // actually create the current members
+        // Collect all users so we can persist first, then set passwords.
+        // DoctrinePasswordStore::add() looks up the user in the DB, so users must
+        // be flushed before passwords can be set. KerberosPasswordStore::add() does
+        // not depend on DB state so this ordering is safe for both drivers.
+        $allUsers = new Collection();
+
         entity(User::class, $createCurrentMembers)
             ->make()
-            ->each(function ($u) {
+            ->each(function ($u) use (&$allUsers) {
                 $u->getRoles()->add($this->roleRepository->findOneByName(Role::MEMBER_CURRENT));
-                $this->passwordStore->add($u->getUsername(), 'password');
                 EntityManager::persist($u);
+                $allUsers->push(['user' => $u, 'password' => 'password']);
             });
 
-        // create all the other types
         foreach ($roles as $role) {
             entity(User::class, $createOtherUsers)
                 ->make()
-                ->each(function ($u) use ($role) {
+                ->each(function ($u) use ($role, &$allUsers) {
                     $u->getRoles()->add($this->roleRepository->findOneByName($role));
-                    $this->passwordStore->add($u->getUsername(), 'password');
                     EntityManager::persist($u);
+                    $allUsers->push(['user' => $u, 'password' => 'password']);
                 });
         }
 
-        // add in the admin user, this will be user $numUsersToCreate + 1;
+        $admin = null;
         if ($this->createAdmin === true) {
             $admin = new User('Admin', 'Admin', 'admin', 'hmsadmin@nottinghack.org.uk');
             $admin->getRoles()->add($this->roleRepository->findOneByName(Role::SUPERUSER));
             $admin->setEmailVerifiedAt(new Carbon);
-            $this->passwordStore->add($admin->getUsername(), 'admin');
             EntityManager::persist($admin);
         }
 
+        // Flush all users to the DB before setting passwords
         EntityManager::flush();
+
+        $allUsers->each(function ($entry) {
+            $this->passwordStore->add($entry['user']->getUsername(), $entry['password']);
+        });
+
+        if ($admin !== null) {
+            $this->passwordStore->add($admin->getUsername(), 'admin');
+        }
     }
 }
