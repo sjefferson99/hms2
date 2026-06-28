@@ -15,7 +15,7 @@ cd /vagrant
 # check we have the submodule
 git submodule update --init
 
-composer install --no-progress
+COMPOSER_PROCESS_TIMEOUT=0 composer install --no-progress
 
 # Set up DB
 php artisan key:generate

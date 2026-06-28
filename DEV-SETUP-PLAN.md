@@ -38,22 +38,33 @@ with whatever branch/tag's `composer.json` you have checked out.
 
 ## Plan 1: 2.10.2 dev instance (works today, no box rebuild needed)
 
+Install Ubuntu 24.04
+
+Fontawesome switched to free to allow instal without license, some icons will not work.
+
 ```bash
-git clone --recurse-submodules git@github.com:NottingHack/hms2.git hms2-2.10.2
+sudo apt-get update
+sudo apt-get install build-essential gcc make perl dkms
+wget https://download.virtualbox.org/virtualbox/7.2.10/virtualbox-7.2_7.2.10-174163~Ubuntu~noble_amd64.deb
+sudo dpkg -i virtualbox-7.2_7.2.10-174163~Ubuntu~noble_amd64.deb
+sudo apt-get -f install
+git clone --recurse-submodules https://github.com/sjefferson99/hms2.git hms2-2.10.2
 cd hms2-2.10.2
 git checkout 2.10.2
 ```
 
-Add to your hosts file (`/etc/hosts` on Mac/Linux,
-`C:\Windows\System32\Drivers\etc\hosts` on Windows):
+Adjust Vagrantfile config.vmnetwork to a free IP on your subnet and adjust to bridge to your host NIC name
 
-```
-192.168.25.35 hmsdev vimbadmin-api.hmsdev
-```
+Add DNS alias to the IP above for hmsdev
 
 ```bash
+wget -O - https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(grep -oP '(?<=UBUNTU_CODENAME=).*' /etc/os-release || lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
+sudo apt update && sudo apt install vagrant
 vagrant up
 ```
+
+This takes a while, keep an eye on htop to be sure the last log entry is doing something.
 
 This pulls box `1.6.0` automatically and runs, in order: `nginx.sh` →
 `laravel.sh` → `mix.sh` → `labelprinter.sh` → `laravel-queue.sh` →

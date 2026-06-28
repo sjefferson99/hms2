@@ -10,7 +10,7 @@
     "production": "mix --production"
   },
   "devDependencies": {
-    "@fortawesome/fontawesome-pro": "^5.15.4",
+    "@fortawesome/fontawesome-free": "^5.15.4",
     "@fullcalendar/bootstrap": "^6.0.0",
     "@fullcalendar/core": "^6.0.0",
     "@fullcalendar/interaction": "^6.0.0",

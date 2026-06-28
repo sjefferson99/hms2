@@ -28,7 +28,10 @@ Vagrant.configure(VAGRANTFILE_API_VERSION) do |config|
   config.vm.provision :shell, path: "dev/vagrant-config/scripts/laravel-queue.sh"
   config.vm.provision :shell, path: "dev/vagrant-config/scripts/finish.sh"
 
-  config.vm.network "private_network", ip: "192.168.25.35"
+  config.vm.network "public_network", ip: "192.168.10.40", bridge: "eth0"
+  config.vm.network "private_network", ip: "192.168.56.4"
+
+  config.vm.synced_folder ".", "/vagrant", type: "nfs", nfs_udp: false
 
   config.trigger.after :up, :resume, :reload do |trigger|
       trigger.info = "Restaring Nginx & PHP"
